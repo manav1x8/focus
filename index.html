@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusOS — Your Productivity Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #18181f;
+    --bg4: #1e1e28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f5;
+    --text2: #8888a0;
+    --text3: #555568;
+    --accent: #7c6dfa;
+    --accent2: #a594ff;
+    --green: #36d399;
+    --red: #ff6b6b;
+    --amber: #fbbf24;
+    --blue: #60a5fa;
+    --pink: #f472b6;
+    --teal: #2dd4bf;
+    --radius: 12px;
+    --radius2: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* LAYOUT */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar {
+    width: 220px; min-width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 24px 0;
+  }
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .content { padding: 28px; flex: 1; }
+
+  /* SIDEBAR */
+  .logo {
+    padding: 0 20px 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 17px; font-weight: 700;
+    color: var(--accent2);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--text3); }
+  .nav-section { padding: 0 12px; margin-bottom: 8px; }
+  .nav-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 1.5px;
+    color: var(--text3); padding: 0 8px; margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius2);
+    cursor: pointer; color: var(--text2);
+    transition: all 0.15s; font-size: 13.5px; font-weight: 400;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--bg4); color: var(--text); }
+  .nav-item.active { background: rgba(124,109,250,0.15); color: var(--accent2); }
+  .nav-icon { font-size: 16px; width: 18px; text-align: center; }
+
+  /* TOPBAR */
+  .page-title { font-size: 17px; font-weight: 600; color: var(--text); }
+  .page-date { font-size: 13px; color: var(--text3); font-family: 'Space Mono', monospace; }
+  .live-badge {
+    display: flex; align-items: center; gap: 7px;
+    background: rgba(54,211,153,0.1); border: 1px solid rgba(54,211,153,0.25);
+    padding: 5px 12px; border-radius: 99px; font-size: 12px; color: var(--green);
+    font-weight: 500;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:0.3 } }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 600; letter-spacing: 1px;
+    color: var(--text3); text-transform: uppercase; margin-bottom: 16px;
+  }
+
+  /* GRID */
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+  /* STAT CARDS */
+  .stat-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 600; font-family: 'Space Mono', monospace; }
+  .stat-sub { font-size: 11.5px; color: var(--text3); margin-top: 4px; }
+  .stat-change { font-size: 11px; font-weight: 500; margin-top: 6px; }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+
+  /* PROGRESS BAR */
+  .progress-track {
+    height: 5px; background: var(--bg4);
+    border-radius: 99px; overflow: hidden; margin-top: 10px;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 99px;
+    transition: width 0.5s ease;
+  }
+  .progress-green { background: var(--green); }
+  .progress-accent { background: var(--accent); }
+  .progress-amber { background: var(--amber); }
+  .progress-blue { background: var(--blue); }
+
+  /* ACTIVITY MONITOR */
+  .activity-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .activity-row:last-child { border-bottom: none; }
+  .activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .activity-app { font-size: 13.5px; font-weight: 500; color: var(--text); flex: 1; }
+  .activity-time { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text2); }
+  .activity-bar-wrap { width: 80px; height: 4px; background: var(--bg4); border-radius: 99px; overflow: hidden; }
+  .activity-bar { height: 100%; border-radius: 99px; }
+
+  /* GOALS */
+  .goal-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .goal-item:last-child { border-bottom: none; }
+  .goal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .goal-name { font-size: 13.5px; font-weight: 500; }
+  .goal-pct { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text2); }
+  .goal-meta { display: flex; justify-content: space-between; margin-top: 6px; }
+  .goal-tag { font-size: 11px; color: var(--text3); }
+
+  /* TASKS */
+  .task-input-wrap {
+    display: flex; gap: 10px; margin-bottom: 16px;
+  }
+  .task-input {
+    flex: 1; background: var(--bg4); border: 1px solid var(--border2);
+    border-radius: var(--radius2); padding: 9px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13.5px; outline: none;
+  }
+  .task-input:focus { border-color: var(--accent); }
+  .task-input::placeholder { color: var(--text3); }
+  .task-btn {
+    background: var(--accent); border: none; border-radius: var(--radius2);
+    padding: 9px 18px; color: #fff; font-weight: 600; font-size: 13px;
+    cursor: pointer; transition: opacity 0.15s; white-space: nowrap;
+  }
+  .task-btn:hover { opacity: 0.85; }
+  .task-list { display: flex; flex-direction: column; gap: 4px; }
+  .task-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: var(--radius2);
+    transition: background 0.1s; cursor: pointer;
+  }
+  .task-item:hover { background: var(--bg4); }
+  .task-check {
+    width: 18px; height: 18px; border-radius: 5px; flex-shrink: 0;
+    border: 1.5px solid var(--border2); background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; cursor: pointer;
+  }
+  .task-check.done { background: var(--green); border-color: var(--green); }
+  .task-check.done::after { content: '✓'; font-size: 11px; color: #000; font-weight: 700; }
+  .task-text { font-size: 13.5px; flex: 1; transition: all 0.15s; }
+  .task-text.done { text-decoration: line-through; color: var(--text3); }
+  .task-priority {
+    font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 600;
+  }
+  .prio-high { background: rgba(255,107,107,0.15); color: var(--red); }
+  .prio-med { background: rgba(251,191,36,0.15); color: var(--amber); }
+  .prio-low { background: rgba(96,165,250,0.15); color: var(--blue); }
+  .task-del {
+    opacity: 0; background: none; border: none; color: var(--text3);
+    cursor: pointer; font-size: 16px; padding: 2px 4px;
+    transition: opacity 0.15s;
+  }
+  .task-item:hover .task-del { opacity: 1; }
+
+  /* TIMELINE */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-item { display: flex; gap: 14px; padding: 10px 0; }
+  .tl-left { display: flex; flex-direction: column; align-items: center; width: 30px; }
+  .tl-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .tl-line { width: 1px; flex: 1; background: var(--border); margin-top: 4px; }
+  .tl-time { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .tl-content { flex: 1; padding-bottom: 10px; }
+  .tl-app { font-size: 13px; font-weight: 500; }
+  .tl-desc { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .tl-duration { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+  /* FOCUS BAR */
+  .focus-ring {
+    width: 100px; height: 100px;
+    position: relative; margin: 0 auto 12px;
+  }
+  .focus-svg { transform: rotate(-90deg); }
+  .focus-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .focus-pct { font-size: 22px; font-weight: 700; font-family: 'Space Mono', monospace; color: var(--green); }
+  .focus-lbl { font-size: 10px; color: var(--text3); }
+
+  /* HEATMAP */
+  .heatmap-grid {
+    display: grid; grid-template-columns: repeat(24,1fr); gap: 3px; margin-top: 8px;
+  }
+  .heat-cell {
+    aspect-ratio: 1; border-radius: 2px; background: var(--bg4);
+    transition: background 0.2s;
+  }
+  .heat-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--text3); margin-top: 6px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 99px; }
+
+  /* PAGE VIEWS */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* MODAL */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 28px; width: 440px; max-width: 95vw;
+  }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--text3); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input {
+    width: 100%; background: var(--bg4); border: 1px solid var(--border2);
+    border-radius: var(--radius2); padding: 9px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13.5px; outline: none;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-row { display: flex; gap: 10px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+  .btn-cancel {
+    background: var(--bg4); border: none; border-radius: var(--radius2);
+    padding: 9px 18px; color: var(--text2); font-size: 13px; cursor: pointer;
+  }
+  .btn-save {
+    background: var(--accent); border: none; border-radius: var(--radius2);
+    padding: 9px 20px; color: #fff; font-weight: 600; font-size: 13px; cursor: pointer;
+  }
+
+  /* COLOR CHIPS */
+  .color-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .color-chip {
+    width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: border 0.1s;
+  }
+  .color-chip.sel { border-color: #fff; }
+
+  /* TOOLTIP */
+  .tooltip-wrap { position: relative; display: inline-flex; }
+  .tooltip {
+    position: absolute; bottom: calc(100% + 6px); left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg4); border: 1px solid var(--border2);
+    padding: 5px 10px; border-radius: 6px; font-size: 11px; color: var(--text2);
+    white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.15s;
+    z-index: 50;
+  }
+  .tooltip-wrap:hover .tooltip { opacity: 1; }
+
+  /* TIMER */
+  .timer-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 42px; font-weight: 700; color: var(--text);
+    text-align: center; padding: 20px 0;
+    letter-spacing: 2px;
+  }
+  .timer-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 12px; border-radius: var(--radius2); border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .timer-start { background: var(--green); color: #000; }
+  .timer-stop { background: rgba(255,107,107,0.15); color: var(--red); border: 1px solid rgba(255,107,107,0.3); }
+
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .add-btn {
+    background: var(--bg4); border: 1px solid var(--border2);
+    border-radius: var(--radius2); padding: 6px 14px;
+    color: var(--text2); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s; display: flex; align-items: center; gap: 6px;
+  }
+  .add-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+  /* TAG */
+  .tag {
+    font-size: 10.5px; padding: 2px 8px; border-radius: 99px; font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">Focus<span>OS</span></div>
+
+  <div class="nav-section">
+    <div class="nav-label">Overview</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">⬡</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('activity')">
+      <span class="nav-icon">◎</span> Activity Tracker
+    </div>
+  </div>
+
+  <div class="nav-section" style="margin-top:8px">
+    <div class="nav-label">Productivity</div>
+    <div class="nav-item" onclick="showPage('goals')">
+      <span class="nav-icon">◈</span> Goals
+    </div>
+    <div class="nav-item" onclick="showPage('tasks')">
+      <span class="nav-icon">☑</span> Today's Tasks
+    </div>
+    <div class="nav-item" onclick="showPage('focus')">
+      <span class="nav-icon">⏱</span> Focus Timer
+    </div>
+  </div>
+
+  <div style="margin-top:auto; padding: 0 20px;">
+    <div style="background:rgba(124,109,250,0.1); border:1px solid rgba(124,109,250,0.2); border-radius:var(--radius); padding:14px;">
+      <div style="font-size:12px;color:var(--accent2);font-weight:600;margin-bottom:4px;">Today's Score</div>
+      <div id="sidebar-score" style="font-size:26px;font-weight:700;font-family:'Space Mono',monospace;color:var(--text)">--</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:2px;">productivity index</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="topbar-title">Dashboard</div>
+      <div class="page-date" id="topbar-date"></div>
+    </div>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      Tracking Active
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===================== DASHBOARD PAGE ===================== -->
+    <div class="page active" id="page-dashboard">
+
+      <div class="grid-4">
+        <div class="stat-card">
+          <div class="stat-label">Focus Time</div>
+          <div class="stat-value" id="stat-focus" style="color:var(--green)">0h 0m</div>
+          <div class="progress-track" style="margin-top:12px"><div class="progress-fill progress-green" id="prog-focus" style="width:0%"></div></div>
+          <div class="stat-sub">Goal: 6h today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tasks Done</div>
+          <div class="stat-value" id="stat-tasks" style="color:var(--accent2)">0</div>
+          <div class="progress-track" style="margin-top:12px"><div class="progress-fill progress-accent" id="prog-tasks" style="width:0%"></div></div>
+          <div class="stat-sub" id="stat-tasks-sub">of 0 total</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Goals Progress</div>
+          <div class="stat-value" id="stat-goals" style="color:var(--amber)">0%</div>
+          <div class="progress-track" style="margin-top:12px"><div class="progress-fill progress-amber" id="prog-goals" style="width:0%"></div></div>
+          <div class="stat-sub" id="stat-goals-sub">avg across all goals</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Window</div>
+          <div id="active-app-name" style="font-size:15px;font-weight:600;color:var(--blue);margin-top:4px">--</div>
+          <div id="active-app-time" style="font-size:11px;color:var(--text3);margin-top:4px">monitoring...</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+
+        <!-- Activity Live Monitor -->
+        <div class="card">
+          <div class="section-header">
+            <div class="card-title" style="margin:0">Live App Usage</div>
+            <div style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace" id="total-tracked">Today</div>
+          </div>
+          <div id="app-usage-list"></div>
+        </div>
+
+        <!-- Focus Meter + Heatmap -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card" style="flex:0">
+            <div class="card-title">Focus Score</div>
+            <div class="focus-ring">
+              <svg class="focus-svg" width="100" height="100" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#1e1e28" stroke-width="8"/>
+                <circle id="focus-arc" cx="50" cy="50" r="40" fill="none" stroke="#36d399" stroke-width="8"
+                  stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round"/>
+              </svg>
+              <div class="focus-center">
+                <div class="focus-pct" id="focus-pct">0%</div>
+                <div class="focus-lbl">focused</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+              <div style="background:var(--bg4);border-radius:var(--radius2);padding:8px;text-align:center">
+                <div style="font-size:10px;color:var(--text3)">Productive</div>
+                <div id="prod-time" style="font-size:14px;font-weight:600;color:var(--green);font-family:'Space Mono',monospace">0m</div>
+              </div>
+              <div style="background:var(--bg4);border-radius:var(--radius2);padding:8px;text-align:center">
+                <div style="font-size:10px;color:var(--text3)">Distracted</div>
+                <div id="dist-time" style="font-size:14px;font-weight:600;color:var(--red);font-family:'Space Mono',monospace">0m</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="flex:1">
+            <div class="card-title">Hourly Activity</div>
+            <div class="heatmap-grid" id="heatmap"></div>
+            <div class="heat-labels">
+              <span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Timeline -->
+      <div class="card">
+        <div class="section-header">
+          <div class="card-title" style="margin:0">Today's Timeline</div>
+          <div style="font-size:11px;color:var(--text3)">Auto-tracked</div>
+        </div>
+        <div class="timeline" id="timeline-list"></div>
+      </div>
+
+    </div>
+
+    <!-- ===================== ACTIVITY PAGE ===================== -->
+    <div class="page" id="page-activity">
+      <div class="grid-4" style="margin-bottom:20px">
+        <div class="stat-card"><div class="stat-label">Total Screen Time</div><div class="stat-value" id="act-total" style="color:var(--blue)">0h 0m</div></div>
+        <div class="stat-card"><div class="stat-label">Most Used App</div><div id="act-top" style="font-size:16px;font-weight:600;color:var(--accent2);margin-top:8px">--</div></div>
+        <div class="stat-card"><div class="stat-label">Productive %</div><div class="stat-value" id="act-prod-pct" style="color:var(--green)">0%</div></div>
+        <div class="stat-card"><div class="stat-label">Distractions</div><div class="stat-value" id="act-dist-count" style="color:var(--red)">0</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="section-header">
+          <div class="card-title" style="margin:0">App Breakdown</div>
+          <div style="display:flex;gap:8px">
+            <span style="font-size:11px;display:flex;align-items:center;gap:5px;color:var(--green)"><span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block"></span>Productive</span>
+            <span style="font-size:11px;display:flex;align-items:center;gap:5px;color:var(--red)"><span style="width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block"></span>Distraction</span>
+            <span style="font-size:11px;display:flex;align-items:center;gap:5px;color:var(--text3)"><span style="width:8px;height:8px;border-radius:50%;background:var(--bg4);display:inline-block"></span>Neutral</span>
+          </div>
+        </div>
+        <div id="app-detail-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Mark Apps As</div>
+        <div style="font-size:13px;color:var(--text3);margin-bottom:14px">Customize which apps count as productive or distracting</div>
+        <div id="app-categorizer"></div>
+      </div>
+    </div>
+
+    <!-- ===================== GOALS PAGE ===================== -->
+    <div class="page" id="page-goals">
+      <div class="section-header" style="margin-bottom:20px">
+        <div>
+          <div style="font-size:20px;font-weight:600">My Goals</div>
+          <div style="font-size:13px;color:var(--text3);margin-top:2px">Track your long-term goals</div>
+        </div>
+        <button class="add-btn" onclick="openGoalModal()">+ Add Goal</button>
+      </div>
+      <div id="goals-list" style="display:flex;flex-direction:column;gap:14px"></div>
+    </div>
+
+    <!-- ===================== TASKS PAGE ===================== -->
+    <div class="page" id="page-tasks">
+      <div style="margin-bottom:20px">
+        <div style="font-size:20px;font-weight:600">Today's Tasks</div>
+        <div style="font-size:13px;color:var(--text3);margin-top:2px" id="task-counter"></div>
+      </div>
+
+      <div class="card">
+        <div class="task-input-wrap">
+          <input class="task-input" id="task-input" placeholder="Add a new task... (press Enter)" onkeydown="handleTaskKey(event)">
+          <select id="task-prio" style="background:var(--bg4);border:1px solid var(--border2);border-radius:var(--radius2);padding:9px 10px;color:var(--text2);font-size:13px;outline:none;font-family:'DM Sans',sans-serif">
+            <option value="high">🔴 High</option>
+            <option value="med" selected>🟡 Med</option>
+            <option value="low">🔵 Low</option>
+          </select>
+          <button class="task-btn" onclick="addTask()">Add</button>
+        </div>
+        <div class="task-list" id="task-list"></div>
+      </div>
+    </div>
+
+    <!-- ===================== FOCUS TIMER PAGE ===================== -->
+    <div class="page" id="page-focus">
+      <div style="max-width:380px;margin:0 auto">
+        <div style="font-size:20px;font-weight:600;margin-bottom:20px;text-align:center">Focus Timer</div>
+
+        <div class="card" style="margin-bottom:16px;text-align:center">
+          <div class="card-title">Current Session</div>
+          <div class="timer-display" id="timer-display">25:00</div>
+          <div style="display:flex;gap:12px;margin-bottom:16px;justify-content:center">
+            <button onclick="setTimer(25)" style="background:var(--bg4);border:1px solid var(--border2);border-radius:var(--radius2);padding:7px 16px;color:var(--text2);font-size:13px;cursor:pointer">25m</button>
+            <button onclick="setTimer(45)" style="background:var(--bg4);border:1px solid var(--border2);border-radius:var(--radius2);padding:7px 16px;color:var(--text2);font-size:13px;cursor:pointer">45m</button>
+            <button onclick="setTimer(60)" style="background:var(--bg4);border:1px solid var(--border2);border-radius:var(--radius2);padding:7px 16px;color:var(--text2);font-size:13px;cursor:pointer">60m</button>
+          </div>
+          <div id="timer-task-label" style="font-size:13px;color:var(--text3);margin-bottom:14px">No task selected</div>
+          <button class="timer-btn" id="timer-main-btn" onclick="toggleTimer()" style="background:var(--green);color:#000">
+            ▶ Start Focus
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Today's Focus Sessions</div>
+          <div id="focus-sessions-list"></div>
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between">
+            <span style="font-size:13px;color:var(--text3)">Total focus today</span>
+            <span id="total-focus-today" style="font-family:'Space Mono',monospace;font-size:13px;color:var(--green)">0m</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end main -->
+</div><!-- end app -->
+
+<!-- GOAL MODAL -->
+<div class="modal-bg" id="goal-modal">
+  <div class="modal">
+    <div class="modal-title">Add New Goal</div>
+    <div class="form-group">
+      <label class="form-label">Goal Name</label>
+      <input class="form-input" id="goal-name" placeholder="e.g. Learn React, Finish project...">
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1">
+        <label class="form-label">Category</label>
+        <select class="form-input" id="goal-cat">
+          <option>Work</option><option>Learning</option><option>Health</option><option>Personal</option><option>Finance</option>
+        </select>
+      </div>
+      <div class="form-group" style="flex:1">
+        <label class="form-label">Target Date</label>
+        <input class="form-input" id="goal-date" type="date">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Current Progress (%)</label>
+      <input class="form-input" id="goal-progress" type="number" min="0" max="100" value="0" placeholder="0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <div class="color-chips" id="color-chips"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeGoalModal()">Cancel</button>
+      <button class="btn-save" onclick="saveGoal()">Save Goal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== STATE ====================
+const COLORS = ['#7c6dfa','#36d399','#ff6b6b','#fbbf24','#60a5fa','#f472b6','#2dd4bf','#a78bfa'];
+const CAT_COLORS = { Work:'#7c6dfa', Learning:'#60a5fa', Health:'#36d399', Personal:'#f472b6', Finance:'#fbbf24' };
+
+let state = {
+  tasks: JSON.parse(localStorage.getItem('focusos_tasks') || '[]'),
+  goals: JSON.parse(localStorage.getItem('focusos_goals') || '[]'),
+  appUsage: JSON.parse(localStorage.getItem('focusos_usage') || '{}'),
+  timeline: JSON.parse(localStorage.getItem('focusos_timeline') || '[]'),
+  focusSessions: JSON.parse(localStorage.getItem('focusos_focus') || '[]'),
+  appCategories: JSON.parse(localStorage.getItem('focusos_cats') || '{}'),
+};
+
+// Save state
+function saveState() {
+  localStorage.setItem('focusos_tasks', JSON.stringify(state.tasks));
+  localStorage.setItem('focusos_goals', JSON.stringify(state.goals));
+  localStorage.setItem('focusos_usage', JSON.stringify(state.appUsage));
+  localStorage.setItem('focusos_timeline', JSON.stringify(state.timeline));
+  localStorage.setItem('focusos_focus', JSON.stringify(state.focusSessions));
+  localStorage.setItem('focusos_cats', JSON.stringify(state.appCategories));
+}
+
+// ==================== ACTIVITY TRACKER ====================
+const APPS = [
+  { name: 'VS Code', color: '#60a5fa', category: 'productive', icon: '⬡' },
+  { name: 'Chrome', color: '#fbbf24', category: 'neutral', icon: '◎' },
+  { name: 'YouTube', color: '#ff6b6b', category: 'distraction', icon: '▷' },
+  { name: 'Figma', color: '#f472b6', category: 'productive', icon: '◈' },
+  { name: 'Slack', color: '#7c6dfa', category: 'neutral', icon: '✦' },
+  { name: 'Terminal', color: '#36d399', category: 'productive', icon: '⬡' },
+  { name: 'Notion', color: '#2dd4bf', category: 'productive', icon: '☐' },
+  { name: 'Twitter', color: '#ff6b6b', category: 'distraction', icon: '◇' },
+];
+
+let currentApp = null;
+let currentAppStart = null;
+let sessionStartTime = Date.now();
+
+function getAppCategory(name) {
+  if (state.appCategories[name] !== undefined) return state.appCategories[name];
+  const found = APPS.find(a => a.name === name);
+  return found ? found.category : 'neutral';
+}
+
+function simulateActivity() {
+  // Simulate realistic app switching based on time of day
+  const hr = new Date().getHours();
+  let weighted;
+  if (hr >= 9 && hr <= 18) {
+    weighted = [
+      ...Array(4).fill(APPS[0]), // VS Code
+      ...Array(2).fill(APPS[1]), // Chrome
+      ...Array(1).fill(APPS[3]), // Figma
+      ...Array(1).fill(APPS[4]), // Slack
+      ...Array(1).fill(APPS[6]), // Notion
+      ...Array(1).fill(APPS[5]), // Terminal
+    ];
+  } else {
+    weighted = [
+      ...Array(2).fill(APPS[1]), // Chrome
+      ...Array(2).fill(APPS[2]), // YouTube
+      ...Array(1).fill(APPS[7]), // Twitter
+      ...Array(2).fill(APPS[0]), // VS Code
+    ];
+  }
+  return weighted[Math.floor(Math.random() * weighted.length)];
+}
+
+function trackApp(app) {
+  if (!state.appUsage[app.name]) state.appUsage[app.name] = { seconds: 0, color: app.color, category: app.category };
+  const now = new Date();
+  if (currentApp && currentApp.name !== app.name) {
+    // Add to timeline
+    const elapsed = Math.floor((Date.now() - currentAppStart) / 1000);
+    if (elapsed >= 30) {
+      state.timeline.unshift({
+        app: currentApp.name, color: currentApp.color,
+        start: new Date(currentAppStart).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),
+        duration: elapsed, timestamp: currentAppStart,
+        category: getAppCategory(currentApp.name)
+      });
+      if (state.timeline.length > 50) state.timeline = state.timeline.slice(0,50);
+    }
+  }
+  if (!currentApp || currentApp.name !== app.name) {
+    currentApp = app; currentAppStart = Date.now();
+  }
+  state.appUsage[app.name].seconds += 2;
+  state.appUsage[app.name].color = app.color;
+  saveState();
+  updateActiveApp(app);
+}
+
+function updateActiveApp(app) {
+  const el = document.getElementById('active-app-name');
+  const tel = document.getElementById('active-app-time');
+  if (el) { el.textContent = app.name; el.style.color = app.color; }
+  if (tel) tel.textContent = 'Since ' + new Date(currentAppStart).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+// ==================== TIMER ====================
+let timerInterval = null;
+let timerRunning = false;
+let timerSeconds = 25 * 60;
+let timerOriginalSeconds = 25 * 60;
+let timerSessionStart = null;
+
+function setTimer(mins) {
+  if (timerRunning) return;
+  timerSeconds = mins * 60;
+  timerOriginalSeconds = timerSeconds;
+  updateTimerDisplay();
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    const elapsed = Math.floor((Date.now() - timerSessionStart) / 1000 / 60);
+    if (elapsed > 0) {
+      state.focusSessions.push({
+        start: new Date(timerSessionStart).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),
+        duration: elapsed, timestamp: timerSessionStart
+      });
+      saveState();
+      renderFocusSessions();
+    }
+    document.getElementById('timer-main-btn').innerHTML = '▶ Start Focus';
+    document.getElementById('timer-main-btn').style.background = 'var(--green)';
+    document.getElementById('timer-main-btn').style.color = '#000';
+  } else {
+    timerRunning = true;
+    timerSessionStart = Date.now();
+    document.getElementById('timer-main-btn').innerHTML = '⬛ Stop';
+    document.getElementById('timer-main-btn').style.background = 'rgba(255,107,107,0.15)';
+    document.getElementById('timer-main-btn').style.color = 'var(--red)';
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      updateTimerDisplay();
+      if (timerSeconds <= 0) {
+        toggleTimer();
+        timerSeconds = timerOriginalSeconds;
+        updateTimerDisplay();
+      }
+    }, 1000);
+  }
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSeconds / 60);
+  const s = timerSeconds % 60;
+  document.getElementById('timer-display').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+
+function renderFocusSessions() {
+  const el = document.getElementById('focus-sessions-list');
+  const totalEl = document.getElementById('total-focus-today');
+  if (!el) return;
+  const today = new Date().toDateString();
+  const todaySessions = state.focusSessions.filter(s => new Date(s.timestamp).toDateString() === today);
+  const totalMins = todaySessions.reduce((a, b) => a + b.duration, 0);
+  if (totalEl) totalEl.textContent = totalMins + 'm';
+  document.getElementById('stat-focus').textContent = Math.floor(totalMins/60) + 'h ' + (totalMins%60) + 'm';
+  document.getElementById('prog-focus').style.width = Math.min(100, totalMins/360*100) + '%';
+
+  if (todaySessions.length === 0) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">No sessions yet today</div>';
+    return;
+  }
+  el.innerHTML = todaySessions.map(s => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="font-size:13px">${s.start}</div>
+      <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--green)">${s.duration}m focused</div>
+    </div>
+  `).join('');
+}
+
+// ==================== TASKS ====================
+function addTask() {
+  const input = document.getElementById('task-input');
+  const prio = document.getElementById('task-prio').value;
+  const text = input.value.trim();
+  if (!text) return;
+  state.tasks.push({ id: Date.now(), text, done: false, prio, date: new Date().toDateString() });
+  input.value = '';
+  saveState(); renderTasks(); updateStats();
+}
+
+function handleTaskKey(e) { if (e.key === 'Enter') addTask(); }
+
+function toggleTask(id) {
+  const t = state.tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; saveState(); renderTasks(); updateStats(); }
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  saveState(); renderTasks(); updateStats();
+}
+
+function renderTasks() {
+  const el = document.getElementById('task-list');
+  const counterEl = document.getElementById('task-counter');
+  if (!el) return;
+  const today = new Date().toDateString();
+  const todayTasks = state.tasks.filter(t => t.date === today);
+  const done = todayTasks.filter(t => t.done).length;
+  if (counterEl) counterEl.textContent = `${done} of ${todayTasks.length} tasks completed today`;
+  document.getElementById('stat-tasks').textContent = done;
+  document.getElementById('stat-tasks-sub').textContent = `of ${todayTasks.length} total`;
+  document.getElementById('prog-tasks').style.width = todayTasks.length ? (done/todayTasks.length*100) + '%' : '0%';
+  if (todayTasks.length === 0) { el.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">No tasks for today. Add one above!</div>'; return; }
+  el.innerHTML = todayTasks.map(t => `
+    <div class="task-item" onclick="toggleTask(${t.id})">
+      <div class="task-check ${t.done?'done':''}"></div>
+      <div class="task-text ${t.done?'done':''}">${t.text}</div>
+      <span class="task-priority prio-${t.prio}">${t.prio}</span>
+      <button class="task-del" onclick="event.stopPropagation();deleteTask(${t.id})">×</button>
+    </div>
+  `).join('');
+}
+
+// ==================== GOALS ====================
+let selectedColor = COLORS[0];
+
+function openGoalModal() {
+  document.getElementById('goal-modal').classList.add('open');
+  const today = new Date(); today.setMonth(today.getMonth()+3);
+  document.getElementById('goal-date').value = today.toISOString().split('T')[0];
+  renderColorChips();
+}
+function closeGoalModal() { document.getElementById('goal-modal').classList.remove('open'); }
+
+function renderColorChips() {
+  const el = document.getElementById('color-chips');
+  el.innerHTML = COLORS.map(c => `<div class="color-chip ${c===selectedColor?'sel':''}" style="background:${c}" onclick="selectColor('${c}')"></div>`).join('');
+}
+
+function selectColor(c) { selectedColor = c; renderColorChips(); }
+
+function saveGoal() {
+  const name = document.getElementById('goal-name').value.trim();
+  if (!name) return;
+  state.goals.push({
+    id: Date.now(), name,
+    category: document.getElementById('goal-cat').value,
+    date: document.getElementById('goal-date').value,
+    progress: parseInt(document.getElementById('goal-progress').value) || 0,
+    color: selectedColor
+  });
+  saveState(); renderGoals(); updateStats(); closeGoalModal();
+  document.getElementById('goal-name').value = '';
+}
+
+function updateGoalProgress(id, val) {
+  const g = state.goals.find(g => g.id === id);
+  if (g) { g.progress = parseInt(val); saveState(); renderGoals(); updateStats(); }
+}
+
+function deleteGoal(id) {
+  state.goals = state.goals.filter(g => g.id !== id);
+  saveState(); renderGoals(); updateStats();
+}
+
+function renderGoals() {
+  const el = document.getElementById('goals-list');
+  if (!el) return;
+  if (state.goals.length === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--text3)"><div style="font-size:32px;margin-bottom:12px">◈</div><div>No goals yet. Add your first goal!</div></div>';
+    return;
+  }
+  el.innerHTML = state.goals.map(g => {
+    const catColor = CAT_COLORS[g.category] || '#888';
+    const daysLeft = g.date ? Math.ceil((new Date(g.date) - new Date()) / 86400000) : null;
+    return `
+    <div class="card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <div style="width:10px;height:10px;border-radius:50%;background:${g.color};flex-shrink:0"></div>
+            <div style="font-size:16px;font-weight:600">${g.name}</div>
+            <span class="tag" style="background:${catColor}22;color:${catColor}">${g.category}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+            <input type="range" min="0" max="100" value="${g.progress}"
+              style="flex:1;accent-color:${g.color}"
+              oninput="this.nextElementSibling.textContent=this.value+'%';updateGoalProgress(${g.id},this.value)">
+            <span style="font-family:'Space Mono',monospace;font-size:14px;font-weight:600;color:${g.color};min-width:38px">${g.progress}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${g.progress}%;background:${g.color}"></div></div>
+        </div>
+        <button onclick="deleteGoal(${g.id})" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:0 4px;flex-shrink:0">×</button>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:12px">
+        ${g.date ? `<span style="font-size:12px;color:var(--text3)">📅 ${new Date(g.date).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</span>` : ''}
+        ${daysLeft !== null ? `<span style="font-size:12px;color:${daysLeft<7?'var(--red)':daysLeft<30?'var(--amber)':'var(--text3)'}">${daysLeft > 0 ? daysLeft+' days left' : 'Overdue'}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ==================== RENDER APP USAGE ====================
+function renderAppUsage() {
+  const el = document.getElementById('app-usage-list');
+  const detailEl = document.getElementById('app-detail-list');
+  const categorizerEl = document.getElementById('app-categorizer');
+  if (!el) return;
+
+  const entries = Object.entries(state.appUsage).sort((a,b) => b[1].seconds - a[1].seconds);
+  const totalSecs = entries.reduce((a,b) => a+b[1].seconds, 0);
+
+  // Update sidebar stat
+  const actTotalEl = document.getElementById('act-total');
+  if (actTotalEl) actTotalEl.textContent = Math.floor(totalSecs/3600) + 'h ' + Math.floor((totalSecs%3600)/60) + 'm';
+  const actTopEl = document.getElementById('act-top');
+  if (actTopEl && entries.length) actTopEl.textContent = entries[0][0];
+
+  let prodSecs = 0, distSecs = 0, distCount = 0;
+  entries.forEach(([name, data]) => {
+    const cat = getAppCategory(name);
+    if (cat === 'productive') prodSecs += data.seconds;
+    if (cat === 'distraction') { distSecs += data.seconds; distCount++; }
+  });
+
+  const actProdEl = document.getElementById('act-prod-pct');
+  if (actProdEl) actProdEl.textContent = totalSecs ? Math.round(prodSecs/totalSecs*100) + '%' : '0%';
+  const actDistEl = document.getElementById('act-dist-count');
+  if (actDistEl) actDistEl.textContent = distCount;
+
+  // Focus ring
+  const focusPct = totalSecs ? Math.round(prodSecs/totalSecs*100) : 0;
+  const arcEl = document.getElementById('focus-arc');
+  const focusPctEl = document.getElementById('focus-pct');
+  const prodTimeEl = document.getElementById('prod-time');
+  const distTimeEl = document.getElementById('dist-time');
+  if (arcEl) arcEl.style.strokeDashoffset = 251.2 - (251.2 * focusPct / 100);
+  if (focusPctEl) focusPctEl.textContent = focusPct + '%';
+  if (prodTimeEl) prodTimeEl.textContent = Math.floor(prodSecs/60) + 'm';
+  if (distTimeEl) distTimeEl.textContent = Math.floor(distSecs/60) + 'm';
+  document.getElementById('sidebar-score').textContent = focusPct;
+
+  // Goals avg
+  if (state.goals.length) {
+    const avg = Math.round(state.goals.reduce((a,b) => a+b.progress, 0) / state.goals.length);
+    document.getElementById('stat-goals').textContent = avg + '%';
+    document.getElementById('prog-goals').style.width = avg + '%';
+  }
+
+  // Mini list (dashboard)
+  if (entries.length === 0) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">Tracking will appear here as you work...</div>';
+  } else {
+    el.innerHTML = entries.slice(0,6).map(([name, data]) => {
+      const pct = totalSecs ? Math.round(data.seconds/totalSecs*100) : 0;
+      const mins = Math.floor(data.seconds/60);
+      const cat = getAppCategory(name);
+      const dotColor = cat === 'productive' ? 'var(--green)' : cat === 'distraction' ? 'var(--red)' : 'var(--text3)';
+      return `<div class="activity-row">
+        <div class="activity-dot" style="background:${dotColor}"></div>
+        <div class="activity-app">${name}</div>
+        <div class="activity-time">${mins}m</div>
+        <div class="activity-bar-wrap"><div class="activity-bar" style="width:${pct}%;background:${data.color}"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  // Detail list (activity page)
+  if (detailEl) {
+    detailEl.innerHTML = entries.length ? entries.map(([name, data]) => {
+      const pct = totalSecs ? Math.round(data.seconds/totalSecs*100) : 0;
+      const mins = Math.floor(data.seconds/60);
+      const cat = getAppCategory(name);
+      const dotColor = cat === 'productive' ? 'var(--green)' : cat === 'distraction' ? 'var(--red)' : 'var(--bg4)';
+      return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+          <div style="width:10px;height:10px;border-radius:50%;background:${dotColor};flex-shrink:0"></div>
+          <div style="font-size:14px;font-weight:500;flex:1">${name}</div>
+          <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--text2)">${mins}m</div>
+          <div style="font-size:12px;color:var(--text3);min-width:28px;text-align:right">${pct}%</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${data.color}"></div></div>
+      </div>`;
+    }).join('') : '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">No data yet</div>';
+  }
+
+  // Categorizer
+  if (categorizerEl) {
+    categorizerEl.innerHTML = entries.map(([name, data]) => {
+      const cat = getAppCategory(name);
+      return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div style="width:8px;height:8px;border-radius:50%;background:${data.color};flex-shrink:0"></div>
+        <div style="flex:1;font-size:13.5px">${name}</div>
+        <select onchange="setCat('${name}',this.value)"
+          style="background:var(--bg4);border:1px solid var(--border2);border-radius:var(--radius2);padding:6px 10px;color:var(--text2);font-size:12px;outline:none">
+          <option value="productive" ${cat==='productive'?'selected':''}>✅ Productive</option>
+          <option value="neutral" ${cat==='neutral'?'selected':''}>⬜ Neutral</option>
+          <option value="distraction" ${cat==='distraction'?'selected':''}>❌ Distraction</option>
+        </select>
+      </div>`;
+    }).join('');
+  }
+
+  renderTimeline();
+  renderHeatmap();
+}
+
+function setCat(name, val) {
+  state.appCategories[name] = val;
+  saveState(); renderAppUsage();
+}
+
+// ==================== TIMELINE ====================
+function renderTimeline() {
+  const el = document.getElementById('timeline-list');
+  if (!el) return;
+  if (state.timeline.length === 0) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">Activity will appear here as you use your computer...</div>';
+    return;
+  }
+  el.innerHTML = state.timeline.slice(0,10).map((item, i) => {
+    const mins = Math.floor(item.duration / 60);
+    const secs = item.duration % 60;
+    const cat = getAppCategory(item.app);
+    const catColor = cat === 'productive' ? 'var(--green)' : cat === 'distraction' ? 'var(--red)' : 'var(--text3)';
+    return `<div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-dot" style="background:${item.color}"></div>
+        ${i < state.timeline.slice(0,10).length-1 ? '<div class="tl-line"></div>' : ''}
+      </div>
+      <div class="tl-content">
+        <div class="tl-app" style="color:${item.color}">${item.app}</div>
+        <div class="tl-desc" style="color:${catColor}">${cat}</div>
+        <div class="tl-duration">${item.start} · ${mins > 0 ? mins+'m ' : ''}${secs}s</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ==================== HEATMAP ====================
+function renderHeatmap() {
+  const el = document.getElementById('heatmap');
+  if (!el) return;
+  const now = new Date();
+  const currentHour = now.getHours();
+  el.innerHTML = Array.from({length:24}, (_,i) => {
+    const intensity = state.timeline.filter(t => {
+      const h = new Date(t.timestamp).getHours();
+      return h === i;
+    }).length;
+    const alpha = Math.min(1, intensity * 0.2);
+    const bg = i < currentHour ? `rgba(124,109,250,${0.1 + alpha})` : i === currentHour ? 'rgba(54,211,153,0.6)' : 'var(--bg4)';
+    return `<div class="heat-cell" style="background:${bg}" title="${i}:00"></div>`;
+  }).join('');
+}
+
+// ==================== STATS UPDATE ====================
+function updateStats() {
+  renderTasks(); renderGoals(); renderAppUsage();
+}
+
+// ==================== PAGE NAVIGATION ====================
+const pageNames = { dashboard:'Dashboard', activity:'Activity Tracker', goals:'Goals', tasks:"Today's Tasks", focus:'Focus Timer' };
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.trim().toLowerCase().includes(name === 'dashboard' ? 'dashboard' : pageNames[name].toLowerCase().slice(0,5))) n.classList.add('active');
+  });
+  document.getElementById('topbar-title').textContent = pageNames[name];
+  if (name === 'focus') renderFocusSessions();
+  if (name === 'goals') renderGoals();
+  if (name === 'tasks') renderTasks();
+  if (name === 'activity') renderAppUsage();
+}
+
+// ==================== DATE ====================
+function updateDate() {
+  const now = new Date();
+  document.getElementById('topbar-date').textContent = now.toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+}
+
+// ==================== INIT ====================
+function init() {
+  updateDate();
+  renderTasks();
+  renderGoals();
+  renderAppUsage();
+  renderFocusSessions();
+
+  // Simulate app tracking (every 2 seconds pick an app)
+  setInterval(() => {
+    const app = simulateActivity();
+    trackApp(app);
+    renderAppUsage();
+  }, 2000);
+
+  // Update date every minute
+  setInterval(updateDate, 60000);
+
+  // Add some initial demo data if fresh start
+  if (state.tasks.length === 0) {
+    const today = new Date().toDateString();
+    state.tasks = [
+      { id: 1, text: 'Review pull requests', done: false, prio: 'high', date: today },
+      { id: 2, text: 'Write documentation', done: false, prio: 'med', date: today },
+      { id: 3, text: 'Team standup meeting', done: true, prio: 'high', date: today },
+      { id: 4, text: 'Update project board', done: false, prio: 'low', date: today },
+    ];
+    saveState(); renderTasks();
+  }
+  if (state.goals.length === 0) {
+    state.goals = [
+      { id: 1, name: 'Complete React Course', category: 'Learning', date: '2025-06-30', progress: 45, color: '#60a5fa' },
+      { id: 2, name: 'Ship v2.0 Product', category: 'Work', date: '2025-07-15', progress: 30, color: '#7c6dfa' },
+      { id: 3, name: 'Read 20 Books', category: 'Personal', date: '2025-12-31', progress: 25, color: '#36d399' },
+    ];
+    saveState(); renderGoals();
+  }
+  updateStats();
+}
+
+init();
+</script>
+</body>
+</html>
